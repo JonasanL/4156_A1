@@ -114,6 +114,15 @@
   .face::before{inset:10px;border:1px solid var(--gold);border-radius:13px}
   .face::after{inset:14px;border:1px solid rgba(201,164,92,.45);border-radius:10px}
 
+  /* 翻面兜底（不单靠 backface-visibility）：iOS Safari 在面内含视频/滚动层时
+     backface 剔除会失效，正面会镜像透出压到背面（串面）。这里按翻转状态、
+     在翻转动画的中点（.4s）切换两面的可见性与点按，backface 失效也不会串面。 */
+  .face{transition:visibility 0s linear .4s}
+  .face-front{visibility:visible;pointer-events:auto}
+  .face-back{visibility:hidden;pointer-events:none}
+  body.flipped .face-front{visibility:hidden;pointer-events:none}
+  body.flipped .face-back{visibility:visible;pointer-events:auto}
+
   /* ---------- 正面：圣诞 ---------- */
   .face-front{
     background:linear-gradient(180deg,#fbf7ec 0%,var(--cream) 100%);
@@ -197,6 +206,34 @@
   .photo-wrap img.slide.active{opacity:1}
   .photo-wrap video.slide{pointer-events:none}
   .photo-wrap video.slide.active{pointer-events:auto;cursor:pointer}
+  /* KTV 位：主视频 object-fit:contain 整帧显示（整排人都在框内，最左的人不被裁），
+     上下空隙由同一视频的模糊放大版垫底（cover+blur），不用黑边。 */
+  .photo-wrap .ktv-slide{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    background:#171310;
+    opacity:0;
+    transition:opacity .7s ease;
+    pointer-events:none;
+  }
+  .photo-wrap .ktv-slide.active{opacity:1}
+  .photo-wrap .ktv-slide video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+  }
+  .photo-wrap .ktv-slide .ktv-bg{
+    object-fit:cover;
+    filter:blur(26px) brightness(.7);
+    -webkit-filter:blur(26px) brightness(.7);
+    transform:scale(1.18);
+    pointer-events:none;
+  }
+  .photo-wrap .ktv-slide .ktv-main{object-fit:contain;pointer-events:none}
+  .photo-wrap .ktv-slide.active .ktv-main{pointer-events:auto;cursor:pointer}
   .photo-dots{
     position:absolute;
     left:0;
@@ -290,6 +327,7 @@
 
   /* ---------- 背面：新年 ---------- */
   .face-back{
+    -webkit-transform:rotateY(180deg);
     transform:rotateY(180deg);
     color:var(--card-cream);
     background:
@@ -576,12 +614,28 @@ if (Array.isArray(CONFIG.photos) && CONFIG.photos.length) {
 }
 /* 轮播第一位可放一条短视频（CONFIG.videoFirst），后面接照片。 */
 const ktvVideo = document.createElement("video");
+let ktvBgVideo = null;
 const hasKtv = !!(CONFIG.videoFirst && CONFIG.videoFirst.src);
 const ktvIdx = hasKtv ? 0 : -1;
 if (slideList.length || hasKtv) {
   baseImg.remove();
   if (hasKtv) {
-    ktvVideo.className = "slide ktv active";
+    const ktvSlide = document.createElement("div");
+    ktvSlide.className = "slide ktv-slide active";
+    /* 垫底的模糊背景：同一条视频 cover 放大加模糊，只做氛围，不出声、不可点。 */
+    ktvBgVideo = document.createElement("video");
+    ktvBgVideo.className = "ktv-bg";
+    ktvBgVideo.src = CONFIG.videoFirst.src;
+    if (CONFIG.videoFirst.poster) ktvBgVideo.poster = CONFIG.videoFirst.poster;
+    ktvBgVideo.muted = true;
+    ktvBgVideo.loop = true;
+    ktvBgVideo.playsInline = true;
+    ktvBgVideo.setAttribute("playsinline", "");
+    ktvBgVideo.preload = "auto";
+    ktvBgVideo.setAttribute("aria-hidden", "true");
+    ktvBgVideo.tabIndex = -1;
+    /* 主视频：contain 整帧，整排人都在框内。 */
+    ktvVideo.className = "ktv-main";
     ktvVideo.src = CONFIG.videoFirst.src;
     if (CONFIG.videoFirst.poster) ktvVideo.poster = CONFIG.videoFirst.poster;
     ktvVideo.muted = true;
@@ -590,7 +644,9 @@ if (slideList.length || hasKtv) {
     ktvVideo.setAttribute("playsinline", "");
     ktvVideo.preload = "metadata";
     ktvVideo.setAttribute("aria-label", "KTV 短视频，点一下切换声音");
-    photoWrap.insertBefore(ktvVideo, photoDots);
+    ktvSlide.appendChild(ktvBgVideo);
+    ktvSlide.appendChild(ktvVideo);
+    photoWrap.insertBefore(ktvSlide, photoDots);
   }
   slideList.forEach((p, i) => {
     const el = document.createElement("img");
@@ -637,8 +693,16 @@ function syncKtv() {
   if (shouldPlay) {
     const p = ktvVideo.play();
     if (p && p.catch) p.catch(() => {});
+    if (ktvBgVideo) {
+      if (Math.abs(ktvBgVideo.currentTime - ktvVideo.currentTime) > 0.35) {
+        try { ktvBgVideo.currentTime = ktvVideo.currentTime; } catch (e) {}
+      }
+      const pb = ktvBgVideo.play();
+      if (pb && pb.catch) pb.catch(() => {});
+    }
   } else {
     if (!ktvVideo.paused) ktvVideo.pause();
+    if (ktvBgVideo && !ktvBgVideo.paused) ktvBgVideo.pause();
     if (!ktvVideo.muted) ktvVideo.muted = true;
   }
 }
@@ -677,6 +741,11 @@ function restartAuto() { startAuto(); }
 photoWrap.addEventListener("click", ev => ev.stopPropagation());
 /* 点 KTV 视频位：切换出声/静音。
    视频位只有 active 时才接点按（见 CSS），不会误伤照片位的点按。 */
+ktvVideo.addEventListener("timeupdate", () => {
+  if (ktvBgVideo && !ktvBgVideo.paused && Math.abs(ktvBgVideo.currentTime - ktvVideo.currentTime) > 0.35) {
+    try { ktvBgVideo.currentTime = ktvVideo.currentTime; } catch (e) {}
+  }
+});
 ktvVideo.addEventListener("click", ev => {
   ev.stopPropagation();
   if (slideIdx !== ktvIdx) return;
