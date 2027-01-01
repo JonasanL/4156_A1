@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Merry Christmas &amp; Happy New Year 2027</title>
+<title>Happy Birthday &amp; Happy New Year 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
@@ -484,11 +484,11 @@
 
   <main class="flip-scene" id="flipCard" role="button" tabindex="0" aria-pressed="false" aria-label="翻转贺卡，查看新年祝福">
     <div class="card-3d">
-      <section class="face face-front" id="frontFace" aria-label="圣诞祝福">
+      <section class="face face-front" id="frontFace" aria-label="生日祝福">
         <div class="front-content">
           <div class="ornament"><span class="line"></span><span class="star">&#10022;</span><span class="line"></span></div>
-          <h1>Merry Christmas</h1>
-          <div class="front-subtitle">圣 诞 快 乐</div>
+          <h1>Happy Birthday</h1>
+          <div class="front-subtitle">生 日 快 乐</div>
 
           <p class="to">致 <span class="name recipient-name"></span></p>
 
@@ -515,7 +515,7 @@
           <p class="back-message" id="newYearMessage"></p>
 
           <p class="sign">With warm wishes,<span class="from" id="signature"></span></p>
-          <p class="flip-hint"><span>&#8592; 点一下，翻回圣诞</span></p>
+          <p class="flip-hint"><span>&#8592; 点一下，翻回生日</span></p>
         </div>
       </section>
     </div>
@@ -762,7 +762,7 @@ function setFlipped(next) {
   flipped = next;
   document.body.classList.toggle("flipped", flipped);
   flipCard.setAttribute("aria-pressed", String(flipped));
-  flipCard.setAttribute("aria-label", flipped ? "翻回圣诞祝福" : "翻转贺卡，查看新年祝福");
+  flipCard.setAttribute("aria-label", flipped ? "翻回生日祝福" : "翻转贺卡，查看新年祝福");
   frontFace.setAttribute("aria-hidden", String(flipped));
   backFace.setAttribute("aria-hidden", String(!flipped));
   if (flipped) {
