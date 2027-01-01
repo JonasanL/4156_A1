@@ -150,7 +150,6 @@
   .front-content::-webkit-scrollbar-thumb{background:rgba(201,164,92,.5);border-radius:3px}
   .front-content::-webkit-scrollbar-track{background:transparent}
   .front-content>*{flex:0 0 auto}
-  .back-content>.photo-wrap{flex:1 1 auto;min-height:48%}
   .ornament{
     display:flex;
     align-items:center;
@@ -184,82 +183,6 @@
     letter-spacing:5px;
     text-indent:5px;
   }
-  .photo-wrap{
-    position:relative;
-    margin-top:clamp(12px, 2.2dvh, 18px);
-    width:100%;
-    min-height:0;
-    border-radius:10px;
-    overflow:hidden;
-    border:3px solid #fff;
-    outline:1px solid var(--gold-light);
-    box-shadow:0 10px 26px rgba(46,42,36,.22);
-    background:#e9e0cb;
-    flex:1 1 auto;
-  }
-  .photo-wrap img.slide{
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    object-fit:cover;
-    display:block;
-    opacity:0;
-    transition:opacity .7s ease;
-    pointer-events:none;
-  }
-  .photo-wrap img.slide.active{opacity:1}
-  .photo-wrap video.slide{pointer-events:none}
-  .photo-wrap video.slide.active{pointer-events:auto;cursor:pointer}
-  /* KTV 位：主视频 object-fit:contain 整帧显示（整排人都在框内，最左的人不被裁），
-     上下空隙由同一视频的模糊放大版垫底（cover+blur），不用黑边。 */
-  .photo-wrap .ktv-slide{
-    position:absolute;
-    inset:0;
-    overflow:hidden;
-    background:#171310;
-    opacity:0;
-    transition:opacity .7s ease;
-    pointer-events:none;
-  }
-  .photo-wrap .ktv-slide.active{opacity:1}
-  .photo-wrap .ktv-slide video{
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    display:block;
-  }
-  .photo-wrap .ktv-slide .ktv-bg{
-    object-fit:cover;
-    filter:blur(26px) brightness(.7);
-    -webkit-filter:blur(26px) brightness(.7);
-    transform:scale(1.18);
-    pointer-events:none;
-  }
-  .photo-wrap .ktv-slide .ktv-main{object-fit:contain;pointer-events:none}
-  .photo-wrap .ktv-slide.active .ktv-main{pointer-events:auto;cursor:pointer}
-  .photo-dots{
-    position:absolute;
-    left:0;
-    right:0;
-    bottom:10px;
-    z-index:5;
-    display:flex;
-    justify-content:center;
-    gap:7px;
-  }
-  .photo-dots button{
-    width:8px;
-    height:8px;
-    padding:0;
-    border-radius:50%;
-    border:1px solid rgba(255,255,255,.85);
-    background:rgba(46,42,36,.35);
-    cursor:pointer;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .photo-dots button.active{background:#fff}
   .to{
     margin-top:clamp(12px, 2dvh, 16px);
     display:flex;
@@ -473,7 +396,6 @@
     .video-wrap{width:min(210px, 62%)}
   }
   @media (max-height:570px){
-    .photo-wrap{min-height:170px}
     .front-subtitle{display:none}
   }
   @media (prefers-reduced-motion:reduce){
@@ -512,11 +434,6 @@
           <h1>Happy New Year</h1>
           <div class="new-year">2027</div>
 
-          <figure class="photo-wrap" id="photoWrap">
-            <img class="slide active" id="photo" alt="节日照片">
-            <div class="photo-dots" id="photoDots"></div>
-          </figure>
-
           <p class="back-message" id="newYearMessage"></p>
 
           <p class="sign">With warm wishes,<span class="from" id="signature"></span></p>
@@ -542,9 +459,9 @@ const CONFIG = {
   recipient: "Jiaqi",
   photo: "",
   photos: [],
-  christmasMsg: "（祝福待定）",
+  christmasMsg: "在剧本杀的桌上认识你\n算是这两年最意外的收获之一\n在剧本里一起破过案，互相怀疑过\n也一起哭过笑过\n出了剧本，咱们还是能约下一场的朋友\n新的一岁，祝你接到的人生剧本都是好本\n想演的角色都拿到，想过的日子都过上\n生日快乐！🎂",
   danceMsg: "",
-  newYearMsg: "（祝福待定）",
+  newYearMsg: "马上就 2027 年了\n回头看这一年，最开心的事之一\n就是在打本的桌上认识了你\n以后还要一起打好多好多本\n新本老本、情感推理，都约起来\n祝你新的一年\n打本不踩雷，拼车永远有好队友\n生活里也顺顺利利！🥂",
   videoSrc: "",
   videoFirst: { src: "", poster: "" },
   signature: "Jonathan"
@@ -596,166 +513,11 @@ if (danceVideo) {
 const videoWrap = document.querySelector(".video-wrap");
 if (videoWrap) videoWrap.addEventListener("click", ev => ev.stopPropagation());
 
-/* ---------- 背面照片轮播（第一位可放 KTV 短视频） ---------- */
-const photoWrap = document.getElementById("photoWrap");
-const photoDots = document.getElementById("photoDots");
-const baseImg = document.getElementById("photo");
-baseImg.alt = `送给${recipient}的节日照片`;
-
-let slideList = [];
-if (Array.isArray(CONFIG.photos) && CONFIG.photos.length) {
-  slideList = CONFIG.photos.map(p => typeof p === "string" ? { src: p, pos: "" } : p);
-} else if (photoSrc) {
-  slideList = [{ src: photoSrc, pos: "" }];
-}
-/* 轮播第一位可放一条短视频（CONFIG.videoFirst），后面接照片。 */
-const ktvVideo = document.createElement("video");
-let ktvBgVideo = null;
-const hasKtv = !!(CONFIG.videoFirst && CONFIG.videoFirst.src);
-const ktvIdx = hasKtv ? 0 : -1;
-if (slideList.length || hasKtv) {
-  baseImg.remove();
-  if (hasKtv) {
-    const ktvSlide = document.createElement("div");
-    ktvSlide.className = "slide ktv-slide active";
-    /* 垫底的模糊背景：同一条视频 cover 放大加模糊，只做氛围，不出声、不可点。 */
-    ktvBgVideo = document.createElement("video");
-    ktvBgVideo.className = "ktv-bg";
-    ktvBgVideo.src = CONFIG.videoFirst.src;
-    if (CONFIG.videoFirst.poster) ktvBgVideo.poster = CONFIG.videoFirst.poster;
-    ktvBgVideo.muted = true;
-    ktvBgVideo.loop = true;
-    ktvBgVideo.playsInline = true;
-    ktvBgVideo.setAttribute("playsinline", "");
-    ktvBgVideo.preload = "auto";
-    ktvBgVideo.setAttribute("aria-hidden", "true");
-    ktvBgVideo.tabIndex = -1;
-    /* 主视频：contain 整帧，整排人都在框内。 */
-    ktvVideo.className = "ktv-main";
-    ktvVideo.src = CONFIG.videoFirst.src;
-    if (CONFIG.videoFirst.poster) ktvVideo.poster = CONFIG.videoFirst.poster;
-    ktvVideo.muted = true;
-    ktvVideo.loop = true;
-    ktvVideo.playsInline = true;
-    ktvVideo.setAttribute("playsinline", "");
-    ktvVideo.preload = "metadata";
-    ktvVideo.setAttribute("aria-label", "KTV 短视频，点一下切换声音");
-    ktvSlide.appendChild(ktvBgVideo);
-    ktvSlide.appendChild(ktvVideo);
-    photoWrap.insertBefore(ktvSlide, photoDots);
-  }
-  slideList.forEach((p, i) => {
-    const el = document.createElement("img");
-    el.className = "slide" + ((hasKtv ? 1 : 0) + i === 0 ? " active" : "");
-    el.src = p.src;
-    el.alt = `送给${recipient}的节日照片 ${i + 1}`;
-    if (p.pos) el.style.objectPosition = p.pos;
-    photoWrap.insertBefore(el, photoDots);
-  });
-} else {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='450'>
-    <defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>
-      <stop offset='0' stop-color='#1d4d38'/><stop offset='1' stop-color='#123527'/>
-    </linearGradient></defs>
-    <rect width='600' height='450' fill='url(#g)'/>
-    <g fill='#f7f1e3' opacity='.85'>
-      <circle cx='80' cy='60' r='3'/><circle cx='180' cy='110' r='2.4'/><circle cx='470' cy='70' r='3'/>
-      <circle cx='540' cy='150' r='2.4'/><circle cx='120' cy='190' r='2'/><circle cx='400' cy='130' r='2'/>
-      <circle cx='300' cy='50' r='2.6'/><circle cx='60' cy='300' r='2.4'/><circle cx='545' cy='300' r='2.6'/>
-    </g>
-    <polygon points='300,95 368,205 232,205' fill='#2e6b4f'/>
-    <polygon points='300,160 388,290 212,290' fill='#265c43'/>
-    <polygon points='300,230 408,370 192,370' fill='#1d4d38'/>
-    <rect x='286' y='368' width='28' height='34' fill='#6b4a2f'/>
-    <polygon points='300,62 307,82 328,82 311,94 317,114 300,102 283,114 289,94 272,82 293,82' fill='#c9a45c'/>
-    <g><circle cx='278' cy='215' r='7' fill='#b04a4a'/><circle cx='330' cy='255' r='7' fill='#c9a45c'/>
-    <circle cx='262' cy='305' r='7' fill='#c9a45c'/><circle cx='345' cy='330' r='7' fill='#b04a4a'/>
-    <circle cx='300' cy='285' r='6' fill='#e6cf9a'/></g>
-    <text x='300' y='432' text-anchor='middle' font-family='Georgia,serif' font-size='17'
-      letter-spacing='4' fill='#e6cf9a'>PHOTO</text>
-  </svg>`;
-  baseImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  slideList = [{ src: baseImg.src, pos: "" }];
-}
-
-const slideEls = Array.from(photoWrap.querySelectorAll(".slide"));
-let slideIdx = 0;
-let slideTimer = 0;
-/* KTV 视频只在背面可见、且轮播停在它这一位时才播；滑走/翻回/切后台就暂停。
-   若它正出声，离开时恢复静音。 */
-function syncKtv() {
-  if (!hasKtv) return;
-  const shouldPlay = flipped && !document.hidden && slideIdx === ktvIdx;
-  if (shouldPlay) {
-    const p = ktvVideo.play();
-    if (p && p.catch) p.catch(() => {});
-    if (ktvBgVideo) {
-      if (Math.abs(ktvBgVideo.currentTime - ktvVideo.currentTime) > 0.35) {
-        try { ktvBgVideo.currentTime = ktvVideo.currentTime; } catch (e) {}
-      }
-      const pb = ktvBgVideo.play();
-      if (pb && pb.catch) pb.catch(() => {});
-    }
-  } else {
-    if (!ktvVideo.paused) ktvVideo.pause();
-    if (ktvBgVideo && !ktvBgVideo.paused) ktvBgVideo.pause();
-    if (!ktvVideo.muted) ktvVideo.muted = true;
-  }
-}
-function showSlide(next) {
-  if (!slideEls.length) return;
-  slideIdx = ((next % slideEls.length) + slideEls.length) % slideEls.length;
-  slideEls.forEach((el, i) => el.classList.toggle("active", i === slideIdx));
-  Array.from(photoDots.children).forEach((d, i) => d.classList.toggle("active", i === slideIdx));
-  syncKtv();
-}
-if (slideEls.length > 1) {
-  slideEls.forEach((_, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("aria-label", i === ktvIdx ? "KTV 短视频" : `第 ${i - (hasKtv ? 1 : 0) + 1} 张照片`);
-    if (i === 0) b.className = "active";
-    b.addEventListener("click", ev => { ev.stopPropagation(); showSlide(i); restartAuto(); });
-    photoDots.appendChild(b);
-  });
-} else {
-  photoDots.style.display = "none";
-}
-function stopAuto() { if (slideTimer) { clearTimeout(slideTimer); slideTimer = 0; } }
-function startAuto() {
-  stopAuto();
-  if (slideEls.length < 2 || reduceMotion.matches) return;
-  const delay = slideIdx === ktvIdx ? 6000 : 3500;
-  slideTimer = setTimeout(() => {
-    slideTimer = 0;
-    if (flipped && !document.hidden) showSlide(slideIdx + 1);
-    startAuto();
-  }, delay);
-}
-function restartAuto() { startAuto(); }
-/* 照片区内的点按/滑动只切照片，不翻卡。 */
-photoWrap.addEventListener("click", ev => ev.stopPropagation());
-/* 点 KTV 视频位：切换出声/静音。
-   视频位只有 active 时才接点按（见 CSS），不会误伤照片位的点按。 */
-ktvVideo.addEventListener("timeupdate", () => {
-  if (ktvBgVideo && !ktvBgVideo.paused && Math.abs(ktvBgVideo.currentTime - ktvVideo.currentTime) > 0.35) {
-    try { ktvBgVideo.currentTime = ktvVideo.currentTime; } catch (e) {}
-  }
-});
-ktvVideo.addEventListener("click", ev => {
-  ev.stopPropagation();
-  if (slideIdx !== ktvIdx) return;
-  ktvVideo.muted = !ktvVideo.muted;
-});
-let touchX = null;
-photoWrap.addEventListener("touchstart", ev => { touchX = ev.changedTouches[0].clientX; }, { passive: true });
-photoWrap.addEventListener("touchend", ev => {
-  if (touchX === null) return;
-  const dx = ev.changedTouches[0].clientX - touchX;
-  touchX = null;
-  if (Math.abs(dx) > 40 && slideEls.length > 1) { showSlide(slideIdx + (dx < 0 ? 1 : -1)); restartAuto(); }
-}, { passive: true });
-document.addEventListener("visibilitychange", () => { if (document.hidden) stopAuto(); else startAuto(); syncKtv(); });
+/* 本卡无合照：背面不放照片，轮播整块已移除。
+   以下为空操作，仅保留翻卡逻辑用到的函数名，不做任何事。 */
+function syncKtv() {}
+function startAuto() {}
+function stopAuto() {}
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const flipCard = document.getElementById("flipCard");
