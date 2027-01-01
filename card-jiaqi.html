@@ -12,6 +12,9 @@
     --green-deep:#123527;
     --green:#1d4d38;
     --green-light:#2b6a4c;
+    --plum-deep:#22102e;
+    --plum:#3d1c4e;
+    --plum-light:#5b2a70;
     --christmas-red:#8e2f32;
     --gold:#c9a45c;
     --gold-light:#e6cf9a;
@@ -36,7 +39,7 @@
     align-items:center;
     justify-content:center;
     padding:14px;
-    background:var(--green-deep);
+    background:var(--plum-deep);
   }
   .ambient{
     position:fixed;
@@ -44,8 +47,10 @@
     pointer-events:none;
     transition:opacity .8s ease;
   }
-  .ambient-christmas{
-    background:radial-gradient(120% 90% at 50% 0%, #285f45 0%, var(--green) 42%, var(--green-deep) 100%);
+  .ambient-birthday{
+    background:
+      radial-gradient(90% 55% at 50% 0%, rgba(230,207,154,.16) 0%, rgba(230,207,154,0) 55%),
+      radial-gradient(120% 90% at 50% 0%, var(--plum-light) 0%, var(--plum) 42%, var(--plum-deep) 100%);
     opacity:1;
   }
   .ambient-new-year{
@@ -54,10 +59,10 @@
       radial-gradient(120% 95% at 50% 0%, var(--vermilion-soft) 0%, var(--vermilion) 46%, var(--vermilion-deep) 100%);
     opacity:0;
   }
-  body.flipped .ambient-christmas{opacity:0}
+  body.flipped .ambient-birthday{opacity:0}
   body.flipped .ambient-new-year{opacity:1}
 
-  #snow{
+  #confetti{
     position:fixed;
     inset:0;
     width:100%;
@@ -66,7 +71,7 @@
     z-index:3;
     transition:opacity .45s ease;
   }
-  body.flipped #snow{opacity:0}
+  body.flipped #confetti{opacity:0}
 
   .flip-scene{
     position:relative;
@@ -80,7 +85,7 @@
   }
   .flip-scene:focus-visible{
     border-radius:20px;
-    box-shadow:0 0 0 3px rgba(240,208,138,.9), 0 0 0 6px rgba(18,53,39,.55);
+    box-shadow:0 0 0 3px rgba(240,208,138,.9), 0 0 0 6px rgba(34,16,46,.55);
   }
   .card-3d{
     position:relative;
@@ -123,7 +128,7 @@
   body.flipped .face-front{visibility:hidden;pointer-events:none}
   body.flipped .face-back{visibility:visible;pointer-events:auto}
 
-  /* ---------- 正面：圣诞 ---------- */
+  /* ---------- 正面：生日 ---------- */
   .face-front{
     background:linear-gradient(180deg,#fbf7ec 0%,var(--cream) 100%);
   }
@@ -472,15 +477,15 @@
     .front-subtitle{display:none}
   }
   @media (prefers-reduced-motion:reduce){
-    .ambient,#snow{transition:none}
+    .ambient,#confetti{transition:none}
     .card-3d{transition:none}
   }
 </style>
 </head>
 <body>
-  <div class="ambient ambient-christmas" aria-hidden="true"></div>
+  <div class="ambient ambient-birthday" aria-hidden="true"></div>
   <div class="ambient ambient-new-year" aria-hidden="true"></div>
-  <canvas id="snow" aria-hidden="true"></canvas>
+  <canvas id="confetti" aria-hidden="true"></canvas>
 
   <main class="flip-scene" id="flipCard" role="button" tabindex="0" aria-pressed="false" aria-label="翻转贺卡，查看新年祝福">
     <div class="card-3d">
@@ -784,24 +789,38 @@ flipCard.addEventListener("keydown", event => {
   }
 });
 
-/* 正面落雪：翻到背面时暂停绘制。 */
-(function snow(){
-  const canvas = document.getElementById("snow");
+/* 正面彩纸星光：金、粉、浅紫小点缓缓飘落并闪烁，密度和幅度与原飘雪相当；
+   翻到背面时暂停绘制。 */
+(function confetti(){
+  const canvas = document.getElementById("confetti");
   const ctx = canvas.getContext("2d");
-  let W = 0, H = 0, flakes = [];
+  const COLORS = ["#e6cf9a", "#f2a7c3", "#cfa9ec", "#f7f1e3"];
+  let W = 0, H = 0, bits = [];
   function resize(){
     W = canvas.width = innerWidth;
     H = canvas.height = innerHeight;
     const n = Math.min(120, Math.floor(W * H / 12000));
-    flakes = Array.from({length:n}, () => ({
+    bits = Array.from({length:n}, () => ({
       x: Math.random()*W, y: Math.random()*H,
       r: .8 + Math.random()*2.1,
       vy: .35 + Math.random()*.85,
       vx: -.22 + Math.random()*.44,
       ph: Math.random()*Math.PI*2,
       sw: .4 + Math.random()*.9,
-      a: .32 + Math.random()*.58
+      a: .32 + Math.random()*.58,
+      color: COLORS[Math.floor(Math.random()*COLORS.length)],
+      star: Math.random() < .22,
+      tw: 500 + Math.random()*900
     }));
+  }
+  function drawStar(x, y, r){
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+    ctx.fill();
   }
   resize();
   addEventListener("resize", resize);
@@ -809,14 +828,15 @@ flipCard.addEventListener("keydown", event => {
     requestAnimationFrame(tick);
     if (reduceMotion.matches || flipped) return;
     ctx.clearRect(0,0,W,H);
-    ctx.fillStyle = "#fff";
-    for (const f of flakes){
+    for (const f of bits){
       f.y += f.vy;
       f.x += f.vx + Math.sin(t/1400 + f.ph) * .32 * f.sw;
-      if (f.y > H + 4){ f.y = -4; f.x = Math.random()*W; }
-      if (f.x > W + 4) f.x = -4; else if (f.x < -4) f.x = W + 4;
-      ctx.globalAlpha = f.a;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+      if (f.y > H + 5){ f.y = -5; f.x = Math.random()*W; }
+      if (f.x > W + 5) f.x = -5; else if (f.x < -5) f.x = W + 5;
+      ctx.globalAlpha = f.a * (.55 + .45 * Math.sin(t / f.tw + f.ph));
+      ctx.fillStyle = f.color;
+      if (f.star) drawStar(f.x, f.y, f.r * 1.9);
+      else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
   })(0);
