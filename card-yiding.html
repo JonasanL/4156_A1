@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Happy Birthday &amp; Happy New Year 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-deep:#123527;
+    --green:#1d4d38;
+    --green-light:#2b6a4c;
+    --plum-deep:#22102e;
+    --plum:#3d1c4e;
+    --plum-light:#5b2a70;
+    --christmas-red:#8e2f32;
+    --gold:#c9a45c;
+    --gold-light:#e6cf9a;
+    --cream:#f7f1e3;
+    --ink:#2e2a24;
+    --muted:#7a6f5d;
+    --vermilion:#b02e24;
+    --vermilion-deep:#761c16;
+    --vermilion-soft:#ca4638;
+    --card-gold:#d9a441;
+    --card-gold-light:#f0d08a;
+    --card-cream:#fff3d6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;
+    color:var(--ink);
+    height:100dvh;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:14px;
+    background:var(--plum-deep);
+  }
+  .ambient{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    transition:opacity .8s ease;
+  }
+  .ambient-birthday{
+    background:
+      radial-gradient(90% 55% at 50% 0%, rgba(230,207,154,.16) 0%, rgba(230,207,154,0) 55%),
+      radial-gradient(120% 90% at 50% 0%, var(--plum-light) 0%, var(--plum) 42%, var(--plum-deep) 100%);
+    opacity:1;
+  }
+  .ambient-new-year{
+    background:
+      radial-gradient(90% 62% at 50% 0%, rgba(240,208,138,.28) 0%, rgba(240,208,138,0) 55%),
+      radial-gradient(120% 95% at 50% 0%, var(--vermilion-soft) 0%, var(--vermilion) 46%, var(--vermilion-deep) 100%);
+    opacity:0;
+  }
+  body.flipped .ambient-birthday{opacity:0}
+  body.flipped .ambient-new-year{opacity:1}
+
+  #confetti{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:3;
+    transition:opacity .45s ease;
+  }
+  body.flipped #confetti{opacity:0}
+
+  .flip-scene{
+    position:relative;
+    z-index:2;
+    width:min(430px, calc(100vw - 28px));
+    height:min(760px, calc(100dvh - 28px));
+    perspective:1600px;
+    cursor:pointer;
+    outline:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .flip-scene:focus-visible{
+    border-radius:20px;
+    box-shadow:0 0 0 3px rgba(240,208,138,.9), 0 0 0 6px rgba(34,16,46,.55);
+  }
+  .card-3d{
+    position:relative;
+    width:100%;
+    height:100%;
+    transform-style:preserve-3d;
+    transition:transform .8s cubic-bezier(.22,.72,.24,1);
+  }
+  body.flipped .card-3d{transform:rotateY(180deg)}
+  .face{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    border-radius:20px;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.38), 0 4px 14px rgba(0,0,0,.25);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    padding:clamp(22px, 5.5vw, 36px) clamp(20px, 6vw, 34px);
+  }
+  .face::before,
+  .face::after{
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    z-index:4;
+  }
+  .face::before{inset:10px;border:1px solid var(--gold);border-radius:13px}
+  .face::after{inset:14px;border:1px solid rgba(201,164,92,.45);border-radius:10px}
+
+  /* 翻面兜底（不单靠 backface-visibility）：iOS Safari 在面内含视频/滚动层时
+     backface 剔除会失效，正面会镜像透出压到背面（串面）。这里按翻转状态、
+     在翻转动画的中点（.4s）切换两面的可见性与点按，backface 失效也不会串面。 */
+  .face{transition:visibility 0s linear .4s}
+  .face-front{visibility:visible;pointer-events:auto}
+  .face-back{visibility:hidden;pointer-events:none}
+  body.flipped .face-front{visibility:hidden;pointer-events:none}
+  body.flipped .face-back{visibility:visible;pointer-events:auto}
+
+  /* ---------- 正面：生日 ---------- */
+  .face-front{
+    background:linear-gradient(180deg,#fbf7ec 0%,var(--cream) 100%);
+  }
+  .front-content{
+    position:relative;
+    z-index:2;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(201,164,92,.55) transparent;
+  }
+  .front-content::-webkit-scrollbar{width:5px}
+  .front-content::-webkit-scrollbar-thumb{background:rgba(201,164,92,.5);border-radius:3px}
+  .front-content::-webkit-scrollbar-track{background:transparent}
+  .front-content>*{flex:0 0 auto}
+  .ornament{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    color:var(--gold);
+    margin-bottom:12px;
+    flex:0 0 auto;
+  }
+  .ornament .line{height:1px;width:52px;background:linear-gradient(90deg,transparent,var(--gold))}
+  .ornament .line:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
+  .ornament .star{font-size:15px;line-height:1}
+  .face-front h1{
+    font-family:"Playfair Display","Noto Serif SC","Songti SC",Georgia,serif;
+    font-size:clamp(30px, 8.4vw, 40px);
+    line-height:1.25;
+    min-height:1.25em;
+    font-weight:700;
+    letter-spacing:.06em;
+    background:linear-gradient(180deg,#d9b45c 0%,#b3892e 55%,#7d5f24 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    color:transparent;
+  }
+  .front-subtitle{
+    margin-top:7px;
+    color:var(--christmas-red);
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:5px;
+    text-indent:5px;
+  }
+  .to{
+    margin-top:clamp(12px, 2dvh, 16px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:6px;
+    text-indent:6px;
+  }
+  .to .name{
+    display:block;
+    margin-top:3px;
+    font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:27px;
+    font-weight:900;
+    letter-spacing:4px;
+    text-indent:4px;
+    color:var(--christmas-red);
+  }
+  .to::after{
+    content:"";
+    margin-top:9px;
+    width:68px;
+    height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  }
+  .message{
+    margin-top:14px;
+    width:100%;
+    max-width:32em;
+    font-size:15.5px;
+    line-height:1.9;
+    letter-spacing:.02em;
+    text-align:left;
+  }
+  .msg-line{display:block}
+  .msg-divider{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    width:72%;
+    margin:2px auto 14px;
+  }
+  .msg-divider .dline{height:1px;flex:1;background:linear-gradient(90deg,transparent,currentColor)}
+  .msg-divider .dline:last-child{background:linear-gradient(90deg,currentColor,transparent)}
+  .msg-divider .ddia{width:6px;height:6px;transform:rotate(45deg);background:currentColor;flex:0 0 auto}
+  .message .msg-divider{color:var(--gold)}
+  .back-message .msg-divider{color:var(--card-gold)}
+  .dropcap{font-size:1.4em;font-weight:700;line-height:1}
+  .message .dropcap{color:#b3892e}
+  .back-message .dropcap{color:var(--card-gold-light)}
+  .flip-hint{
+    margin-top:auto;
+    padding-top:18px;
+    color:var(--green);
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;
+    letter-spacing:.8px;
+    flex:0 0 auto;
+  }
+  .flip-hint span{
+    display:inline-block;
+    padding:8px 13px;
+    border:1px solid rgba(201,164,92,.65);
+    border-radius:999px;
+    background:rgba(255,255,255,.42);
+  }
+
+  /* ---------- 背面：新年 ---------- */
+  .face-back{
+    -webkit-transform:rotateY(180deg);
+    transform:rotateY(180deg);
+    color:var(--card-cream);
+    background:
+      radial-gradient(110% 70% at 50% 0%, rgba(240,208,138,.22) 0%, rgba(240,208,138,0) 52%),
+      linear-gradient(180deg,var(--vermilion-soft) 0%,var(--vermilion) 48%,var(--vermilion-deep) 100%);
+  }
+  .face-back::before{border-color:var(--card-gold)}
+  .face-back::after{border-color:rgba(217,164,65,.5)}
+  #fireworks{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:0;
+  }
+  .back-content{
+    position:relative;
+    z-index:2;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(240,208,138,.55) transparent;
+  }
+  .back-content::-webkit-scrollbar{width:5px}
+  .back-content::-webkit-scrollbar-thumb{background:rgba(240,208,138,.5);border-radius:3px}
+  .back-content::-webkit-scrollbar-track{background:transparent}
+  .back-content>*{flex:0 0 auto}
+  .face-back h1{
+    margin-top:2px;
+    font-family:"Playfair Display","Noto Serif SC","Songti SC",Georgia,serif;
+    font-size:clamp(30px, 8.2vw, 40px);
+    line-height:1.25;
+    min-height:1.25em;
+    font-weight:700;
+    letter-spacing:.05em;
+    background:linear-gradient(180deg,#f8e5ac 0%,#eec96e 52%,#c19235 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    color:transparent;
+    filter:drop-shadow(0 2px 10px rgba(65,8,4,.25));
+  }
+  .new-year{
+    margin-top:6px;
+    color:var(--card-gold-light);
+    font-family:"Playfair Display",Georgia,serif;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:8px;
+    text-indent:8px;
+    opacity:.9;
+  }
+  .back-divider{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-top:clamp(16px, 3dvh, 24px);
+    color:var(--card-gold-light);
+    font-size:12px;
+  }
+  .back-divider .line{height:1px;width:48px;background:linear-gradient(90deg,transparent,var(--card-gold-light))}
+  .back-divider .line:last-child{background:linear-gradient(90deg,var(--card-gold-light),transparent)}
+  .back-to{
+    margin-top:clamp(15px, 2.7dvh, 22px);
+    font-size:17px;
+    letter-spacing:1px;
+    color:#fff7df;
+  }
+  .back-to .name{color:var(--card-gold-light);font-weight:700}
+  .back-message{
+    margin-top:14px;
+    width:100%;
+    max-width:32em;
+    color:var(--card-cream);
+    font-size:15.5px;
+    line-height:1.9;
+    letter-spacing:.02em;
+    text-align:left;
+  }
+  .video-wrap{
+    margin-top:clamp(14px, 2.6dvh, 20px);
+    width:min(240px, 68%);
+    border-radius:12px;
+    overflow:hidden;
+    border:2px solid rgba(240,208,138,.7);
+    box-shadow:0 14px 30px rgba(40,4,2,.35);
+    background:#160b06;
+    line-height:0;
+  }
+  .video-wrap video{
+    display:block;
+    width:100%;
+    height:auto;
+  }
+  .video-wrap img{
+    display:block;
+    width:100%;
+    height:auto;
+  }
+  .back-photo{
+    margin:0;
+    margin-top:clamp(14px, 2.6dvh, 20px);
+    width:min(240px, 68%);
+    border-radius:12px;
+    overflow:hidden;
+    border:2px solid rgba(240,208,138,.7);
+    box-shadow:0 14px 30px rgba(40,4,2,.35);
+    background:#160b06;
+    line-height:0;
+  }
+  .back-photo img{
+    display:block;
+    width:100%;
+    height:auto;
+  }
+  .sign{
+    margin-top:auto;
+    padding-top:20px;
+    color:rgba(255,243,214,.78);
+    font-size:15px;
+    letter-spacing:1px;
+  }
+  .sign::before{
+    content:"";
+    display:block;
+    width:54px;
+    height:1px;
+    margin:0 auto 12px;
+    background:linear-gradient(90deg,transparent,rgba(240,208,138,.75),transparent);
+  }
+  .sign .from{
+    display:block;
+    margin-top:4px;
+    color:var(--card-gold-light);
+    font-family:"Playfair Display",Georgia,"Songti SC",serif;
+    font-size:23px;
+    font-style:italic;
+    font-weight:500;
+  }
+  .face-back .flip-hint{color:var(--card-gold-light);padding-top:14px}
+  .face-back .flip-hint span{
+    border-color:rgba(240,208,138,.55);
+    background:rgba(84,13,8,.18);
+  }
+
+  @media (max-height:700px){
+    .face{padding-top:20px;padding-bottom:20px}
+    .face-front h1,.face-back h1{font-size:30px}
+    .message{font-size:15px;line-height:1.85}
+    .back-message{font-size:15px;line-height:1.85}
+    .video-wrap,.back-photo{width:min(210px, 62%)}
+  }
+  @media (max-height:570px){
+    .front-subtitle{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .ambient,#confetti{transition:none}
+    .card-3d{transition:none}
+  }
+</style>
+</head>
+<body>
+  <div class="ambient ambient-birthday" aria-hidden="true"></div>
+  <div class="ambient ambient-new-year" aria-hidden="true"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <main class="flip-scene" id="flipCard" role="button" tabindex="0" aria-pressed="false" aria-label="翻转贺卡，查看新年祝福">
+    <div class="card-3d">
+      <section class="face face-front" id="frontFace" aria-label="生日祝福">
+        <div class="front-content">
+          <div class="ornament"><span class="line"></span><span class="star">&#10022;</span><span class="line"></span></div>
+          <h1>Happy Birthday</h1>
+          <div class="front-subtitle">生 日 快 乐</div>
+
+          <p class="to">致 <span class="name recipient-name"></span></p>
+
+          <div class="video-wrap">
+            <video id="danceVideo" controls playsinline preload="metadata"></video>
+            <img id="frontPhoto" alt="节日合照" style="display:none">
+          </div>
+
+          <p class="message" id="christmasMessage"></p>
+          <p class="flip-hint"><span>点一下，翻到新年 &#8594;</span></p>
+        </div>
+      </section>
+
+      <section class="face face-back" id="backFace" aria-label="新年祝福" aria-hidden="true">
+        <canvas id="fireworks" aria-hidden="true"></canvas>
+        <div class="back-content">
+          <h1>Happy New Year</h1>
+          <div class="new-year">2027</div>
+
+          <figure class="back-photo" id="backPhotoWrap" style="display:none">
+            <img id="backPhoto" alt="新年合照">
+          </figure>
+
+          <p class="back-message" id="newYearMessage"></p>
+
+          <p class="sign">With warm wishes,<span class="from" id="signature"></span></p>
+          <p class="flip-hint"><span>&#8592; 点一下，翻回生日</span></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<script>
+/* ============================================================
+   参数区：每位朋友只改这里。
+   photos 是轮播照片数组，每项 { src, pos }：
+     src 可填图片文件名/链接/data URI；
+     pos 是 object-position（裁切时人物所在位置，如 "50% 40%"）。
+   photos 为空时退回单张 photo；photo 也留空 "" 则显示内嵌占位图。
+   christmasMsg 是正面（圣诞面）的祝福正文，newYearMsg 是背面（新年面）的祝福正文，均支持换行。
+   videoSrc 是正面跳舞视频地址（相对路径或链接）；留空 "" 则正面不显示视频。
+   frontPhoto 是正面主图：videoSrc 留空时，正面视频位改放这张图；两者都留空则整块隐藏。
+   backPhoto 是背面单图（新年祝福上方，只放一张，不做轮播）；留空 "" 则背面不显示图。
+   danceMsg 已弃用（两段祝福分面后不再使用），保留空字段仅作兼容。
+   也支持链接参数覆盖：?name=小明&photo=photo.jpg
+   ============================================================ */
+const CONFIG = {
+  recipient: "乙丁儿",
+  photo: "",
+  photos: [],
+  christmasMsg: "（祝福待定）",
+  danceMsg: "",
+  newYearMsg: "（祝福待定）",
+  videoSrc: "",
+  videoFirst: { src: "", poster: "" },
+  frontPhoto: "",
+  backPhoto: "",
+  signature: "Jonathan"
+};
+
+const params = new URLSearchParams(location.search);
+const recipient = params.get("name") || CONFIG.recipient;
+const photoSrc = params.get("photo") || CONFIG.photo;
+const christmasMsg = params.get("christmasMsg") || CONFIG.christmasMsg;
+const newYearMsg = params.get("newYearMsg") || CONFIG.newYearMsg;
+
+document.querySelectorAll(".recipient-name").forEach(el => { el.textContent = recipient; });
+function renderLines(el, text, withDivider) {
+  el.textContent = "";
+  const lines = String(text).split("\n").map(s => s.trim()).filter(Boolean);
+  if (withDivider && lines.length) {
+    const d = document.createElement("span");
+    d.className = "msg-divider";
+    d.setAttribute("aria-hidden", "true");
+    d.innerHTML = '<span class="dline"></span><span class="ddia"></span><span class="dline"></span>';
+    el.appendChild(d);
+  }
+  lines.forEach((line, i) => {
+    const s = document.createElement("span");
+    s.className = "msg-line";
+    if (i === 0) {
+      const cap = document.createElement("span");
+      cap.className = "dropcap";
+      cap.textContent = line.charAt(0);
+      s.appendChild(cap);
+      s.appendChild(document.createTextNode(line.slice(1)));
+    } else {
+      s.textContent = line;
+    }
+    el.appendChild(s);
+  });
+}
+renderLines(document.getElementById("christmasMessage"), christmasMsg, true);
+renderLines(document.getElementById("newYearMessage"), newYearMsg, false);
+document.getElementById("signature").textContent = CONFIG.signature;
+
+/* 正面主图位：有跳舞视频用视频；没视频则用 frontPhoto 这张图占位；都没有则整块隐藏。 */
+const danceVideo = document.getElementById("danceVideo");
+const frontPhotoEl = document.getElementById("frontPhoto");
+if (danceVideo) {
+  if (CONFIG.videoSrc) {
+    danceVideo.src = CONFIG.videoSrc;
+    if (CONFIG.dancePoster) danceVideo.poster = CONFIG.dancePoster;
+    if (frontPhotoEl) frontPhotoEl.remove();
+  } else if (CONFIG.frontPhoto) {
+    danceVideo.remove();
+    if (frontPhotoEl) {
+      frontPhotoEl.src = CONFIG.frontPhoto;
+      frontPhotoEl.alt = `送给${recipient}的主图照片`;
+      frontPhotoEl.style.display = "block";
+    }
+  } else {
+    const w = danceVideo.closest(".video-wrap");
+    if (w) w.style.display = "none";
+    if (frontPhotoEl) frontPhotoEl.remove();
+  }
+}
+/* 背面单图：地址取自 CONFIG.backPhoto；没填则不显示。 */
+const backPhotoEl = document.getElementById("backPhoto");
+const backPhotoWrap = document.getElementById("backPhotoWrap");
+if (backPhotoEl && CONFIG.backPhoto) {
+  backPhotoEl.src = CONFIG.backPhoto;
+  backPhotoEl.alt = `送给${recipient}的新年照片`;
+  if (backPhotoWrap) backPhotoWrap.style.display = "block";
+}
+/* 视频区内的点按只操作视频，不翻卡。 */
+const videoWrap = document.querySelector(".video-wrap");
+if (videoWrap) videoWrap.addEventListener("click", ev => ev.stopPropagation());
+
+/* 背面不做轮播，只放 backPhoto 一张单图（见 CONFIG）。
+   以下为空操作，仅保留翻卡逻辑用到的函数名，不做任何事。 */
+function syncKtv() {}
+function startAuto() {}
+function stopAuto() {}
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const flipCard = document.getElementById("flipCard");
+const frontFace = document.getElementById("frontFace");
+const backFace = document.getElementById("backFace");
+let flipped = false;
+
+function setFlipped(next) {
+  flipped = next;
+  document.body.classList.toggle("flipped", flipped);
+  flipCard.setAttribute("aria-pressed", String(flipped));
+  flipCard.setAttribute("aria-label", flipped ? "翻回生日祝福" : "翻转贺卡，查看新年祝福");
+  frontFace.setAttribute("aria-hidden", String(flipped));
+  backFace.setAttribute("aria-hidden", String(!flipped));
+  if (flipped) {
+    startFireworks();
+    const dv = document.getElementById("danceVideo");
+    if (dv && !dv.paused) dv.pause();
+  }
+  else {
+    stopFireworks();
+  }
+  syncKtv();
+}
+startAuto();
+flipCard.addEventListener("click", () => setFlipped(!flipped));
+flipCard.addEventListener("keydown", event => {
+  if ((event.key === "Enter" || event.key === " ") && !event.repeat) {
+    event.preventDefault();
+    setFlipped(!flipped);
+  }
+});
+
+/* 正面彩纸星光：金、粉、浅紫小点缓缓飘落并闪烁，密度和幅度与原飘雪相当；
+   翻到背面时暂停绘制。 */
+(function confetti(){
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+  const COLORS = ["#e6cf9a", "#f2a7c3", "#cfa9ec", "#f7f1e3"];
+  let W = 0, H = 0, bits = [];
+  function resize(){
+    W = canvas.width = innerWidth;
+    H = canvas.height = innerHeight;
+    const n = Math.min(120, Math.floor(W * H / 12000));
+    bits = Array.from({length:n}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      r: .8 + Math.random()*2.1,
+      vy: .35 + Math.random()*.85,
+      vx: -.22 + Math.random()*.44,
+      ph: Math.random()*Math.PI*2,
+      sw: .4 + Math.random()*.9,
+      a: .32 + Math.random()*.58,
+      color: COLORS[Math.floor(Math.random()*COLORS.length)],
+      star: Math.random() < .22,
+      tw: 500 + Math.random()*900
+    }));
+  }
+  function drawStar(x, y, r){
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+    ctx.fill();
+  }
+  resize();
+  addEventListener("resize", resize);
+  (function tick(t){
+    requestAnimationFrame(tick);
+    if (reduceMotion.matches || flipped) return;
+    ctx.clearRect(0,0,W,H);
+    for (const f of bits){
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(t/1400 + f.ph) * .32 * f.sw;
+      if (f.y > H + 5){ f.y = -5; f.x = Math.random()*W; }
+      if (f.x > W + 5) f.x = -5; else if (f.x < -5) f.x = W + 5;
+      ctx.globalAlpha = f.a * (.55 + .45 * Math.sin(t / f.tw + f.ph));
+      ctx.fillStyle = f.color;
+      if (f.star) drawStar(f.x, f.y, f.r * 1.9);
+      else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  })(0);
+})();
+
+/* 背面烟花：只在背面可见时运行，使用少量粒子保持轻量。 */
+const fireCanvas = document.getElementById("fireworks");
+const fireCtx = fireCanvas.getContext("2d");
+let fireRunning = false;
+let fireFrame = 0;
+let lastBurst = 0;
+let particles = [];
+function sizeFireworks(){
+  const rect = fireCanvas.getBoundingClientRect();
+  const scale = Math.min(devicePixelRatio || 1, 1.5);
+  fireCanvas.width = Math.max(1, Math.round(rect.width * scale));
+  fireCanvas.height = Math.max(1, Math.round(rect.height * scale));
+  fireCtx.setTransform(scale,0,0,scale,0,0);
+}
+function burst(){
+  const rect = fireCanvas.getBoundingClientRect();
+  const cx = rect.width * (0.22 + Math.random()*0.56);
+  const cy = rect.height * (0.13 + Math.random()*0.25);
+  const colors = ["#f0d08a", "#d9a441", "#fff3d6", "#ffb59d"];
+  const color = colors[Math.floor(Math.random()*colors.length)];
+  const count = 34;
+  for (let i=0; i<count; i++){
+    const angle = (Math.PI*2*i/count) + Math.random()*.12;
+    const speed = 1.1 + Math.random()*2.3;
+    particles.push({
+      x:cx, y:cy,
+      vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed,
+      life:1, decay:.008 + Math.random()*.009,
+      size:.8 + Math.random()*1.5, color
+    });
+  }
+  if (particles.length > 260) particles.splice(0, particles.length - 260);
+}
+function drawFireworks(now){
+  if (!fireRunning) return;
+  fireFrame = requestAnimationFrame(drawFireworks);
+  const rect = fireCanvas.getBoundingClientRect();
+  fireCtx.clearRect(0,0,rect.width,rect.height);
+  if (!lastBurst || now - lastBurst > 950){
+    burst();
+    lastBurst = now;
+  }
+  particles = particles.filter(p => p.life > 0.02);
+  for (const p of particles){
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += .018;
+    p.vx *= .992;
+    p.vy *= .992;
+    p.life -= p.decay;
+    fireCtx.globalAlpha = Math.max(p.life, 0);
+    fireCtx.fillStyle = p.color;
+    fireCtx.beginPath(); fireCtx.arc(p.x, p.y, p.size, 0, Math.PI*2); fireCtx.fill();
+  }
+  fireCtx.globalAlpha = 1;
+}
+function startFireworks(){
+  if (reduceMotion.matches || fireRunning) return;
+  sizeFireworks();
+  fireRunning = true;
+  lastBurst = 0;
+  fireFrame = requestAnimationFrame(drawFireworks);
+}
+function stopFireworks(){
+  fireRunning = false;
+  cancelAnimationFrame(fireFrame);
+  particles = [];
+  fireCtx.clearRect(0,0,fireCanvas.width,fireCanvas.height);
+}
+addEventListener("resize", () => { if (flipped) sizeFireworks(); });
+</script>
+
+</body>
+</html>
